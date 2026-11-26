@@ -1,0 +1,101 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Account is already configured",
+      "reauth_successful": "Re-authentication was successful",
+      "wrong_account": "You signed in with a different Shark account than the one this entry belongs to."
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Shark did not accept the sign-in. The address may have expired or been used already. Sign in again with the new link above.",
+      "invalid_callback": "That is not the address of this sign-in. It starts with com.sharkninja.shark:// and must come from the link above, not an older one.",
+      "unknown": "Unexpected error"
+    },
+    "flow_title": "Add Shark IQ account",
+    "step": {
+      "browser_login": {
+        "data": {
+          "callback_url": "Address that starts with com.sharkninja.shark://"
+        },
+        "data_description": {
+          "callback_url": "It works once and only for a few minutes, so paste it right after signing in."
+        },
+        "description": "Sign in on Shark's own page, in your browser. Home Assistant never sees your password.\n\n1. On a computer, in Chrome or Edge, click [this sign-in link]({login_url}). Shark's login page opens in a new tab. Click the link rather than retyping it: an altered address makes Shark show \"Oops!, something went wrong\".\n2. **Before signing in**, press F12 in that tab, select the **Network** tab and tick **Preserve log**.\n3. Sign in to your Shark account. Afterwards the page appears to do nothing.\n4. In the Network tab, click the last request whose name starts with `resume`. Under **Response Headers**, copy the value of **Location**. It starts with `com.sharkninja.shark://`. Paste it below.\n\nThe **Console** tab may show the same address in a line that starts with \"Failed to launch\"; pasting that whole line works too.\n\nOn Windows you can skip the developer tools: run `shark_signin_helper.py` from this integration's download before clicking the link. After you sign in and click **Open** in the browser's prompt, it copies the address for you.",
+        "title": "Sign in to Shark"
+      },
+      "user": {
+        "data": {
+          "region": "Region"
+        },
+        "data_description": {
+          "region": "Shark IQ uses different services in the EU. Select your region to connect to the correct service for your account."
+        },
+        "description": "Choose the region of your SharkClean account. The next step is signing in on Shark's own page."
+      }
+    }
+  },
+  "exceptions": {
+    "browser_login_required": {
+      "message": "Sign in to Shark in your browser to connect this account again."
+    },
+    "invalid_room": {
+      "message": "The room {room} is unavailable to your vacuum. Make sure all rooms match the SharkClean app, including capitalization."
+    },
+    "sign_in_failed": {
+      "message": "Error signing in to the Shark IQ API"
+    },
+    "room_options_not_supported": {
+      "message": "This vacuum can only vacuum rooms in a single pass. Mopping and extra passes need a vacuum on Shark's newer service."
+    }
+  },
+  "selector": {
+    "region": {
+      "options": {
+        "elsewhere": "Everywhere else",
+        "europe": "Europe"
+      }
+    },
+    "clean_type": {
+      "options": {
+        "dry": "Vacuum",
+        "wet": "Mop"
+      }
+    }
+  },
+  "services": {
+    "clean_room": {
+      "description": "Cleans a specific user-defined room or set of rooms.",
+      "fields": {
+        "rooms": {
+          "description": "List of rooms to clean",
+          "name": "Rooms"
+        },
+        "clean_type": {
+          "name": "Clean type",
+          "description": "Vacuum the rooms, or mop them on a model with a mop plate."
+        },
+        "passes": {
+          "name": "Passes",
+          "description": "How many times to go over each room."
+        }
+      },
+      "name": "Clean room"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "mop_plate_attached": {
+        "name": "Mop plate attached"
+      },
+      "water_tank_empty": {
+        "name": "Water tank empty"
+      },
+      "dock_clean_tank_empty": {
+        "name": "Dock clean water tank empty"
+      },
+      "dock_dirty_tank_full": {
+        "name": "Dock dirty water tank full"
+      }
+    }
+  }
+}

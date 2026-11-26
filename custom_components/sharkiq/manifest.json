@@ -1,0 +1,14 @@
+{
+  "domain": "sharkiq",
+  "name": "Shark IQ",
+  "codeowners": [
+    "@An-nym-us"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/An-nym-us/ha-sharkiq",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/An-nym-us/ha-sharkiq/issues",
+  "requirements": [],
+  "version": "1.8.0"
+}

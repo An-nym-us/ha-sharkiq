@@ -1,0 +1,31 @@
+clean_room:
+  target:
+    entity:
+      integration: "sharkiq"
+      domain: "vacuum"
+
+  fields:
+    rooms:
+      required: true
+      example: "Kitchen"
+      default: ""
+      selector:
+        area:
+          multiple: true
+    clean_type:
+      required: false
+      default: "dry"
+      selector:
+        select:
+          translation_key: "clean_type"
+          options:
+            - "dry"
+            - "wet"
+    passes:
+      required: false
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 2
+          mode: box

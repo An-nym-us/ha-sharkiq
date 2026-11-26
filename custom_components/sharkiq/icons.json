@@ -1,0 +1,29 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "mop_plate_attached": {
+        "default": "mdi:water-off-outline",
+        "state": {
+          "on": "mdi:water-outline"
+        }
+      },
+      "water_tank_empty": {
+        "default": "mdi:water-check-outline",
+        "state": {
+          "on": "mdi:water-remove-outline"
+        }
+      },
+      "dock_clean_tank_empty": {
+        "default": "mdi:cup-water"
+      },
+      "dock_dirty_tank_full": {
+        "default": "mdi:cup"
+      }
+    }
+  },
+  "services": {
+    "clean_room": {
+      "service": "mdi:robot-vacuum"
+    }
+  }
+}
