@@ -92,6 +92,9 @@ While it runs, the helper adds one per-user registry entry so that Windows passe
   the vacuum still shows as docked. A return or stop sent during that preparation did not cancel
   the run; send it again once the vacuum shows as cleaning.
 - The Clean area action always vacuums. Use `sharkiq.clean_room` to mop rooms.
+- Older models whose rooms are named zones (RV1100A) can clean rooms too, but only vacuum them in a
+  single pass. Room names are read when the integration loads: reload it after changing rooms in the
+  Shark app.
 - Maps are not shown.
 - Uninstall by deleting `custom_components/sharkiq` and restarting.
 

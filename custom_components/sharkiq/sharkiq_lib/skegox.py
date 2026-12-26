@@ -13,6 +13,7 @@ names and value meanings, so code written for one works with the other.
 """
 
 import asyncio
+import base64
 import enum
 import json
 import logging
@@ -114,6 +115,35 @@ def _as_dict(value: Any) -> Optional[Dict]:
     return None
 
 
+def _varint(value: int) -> bytes:
+    """Encode a protobuf varint."""
+    out = bytearray()
+    while value > 0x7F:
+        out.append(value & 0x7F | 0x80)
+        value >>= 7
+    out.append(value)
+    return bytes(out)
+
+
+def _proto_bytes(field: int, value: bytes) -> bytes:
+    """Encode a protobuf length-delimited field."""
+    return _varint(field << 3 | 2) + _varint(len(value)) + value
+
+
+def encode_zone_job(zones: List[str], floor_id: str) -> str:
+    """
+    Encode a room job for models whose rooms are named zones, such as the RV1100A.
+
+    This is what the SharkClean app writes to ``Areas_To_Clean`` for them: a base64
+    protobuf message with 11 in field 16 and the job in field 41, which holds the
+    zone names (field 1, repeated) and the floor id (field 3).  Worked out from
+    commands the app sent; the meaning of the 11 is not known.
+    """
+    job = b"".join(_proto_bytes(1, zone.encode("utf-8")) for zone in zones)
+    job += _proto_bytes(3, floor_id.encode("utf-8"))
+    return base64.b64encode(_varint(16 << 3) + _varint(11) + _proto_bytes(41, job)).decode("ascii")
+
+
 class SkegoxApi:
     """Client for Shark's newer device service, authenticated through an ``AylaApi``."""
 
@@ -213,7 +243,11 @@ class SkegoxApi:
 
     async def async_set_desired_property(self, household_id: str, device_id: str, name: str, value: Any):
         """Ask a device to change a property by writing its desired value."""
-        payload = {"shadow": {"properties": {"desired": {name: value}}}}
+        await self.async_set_desired_properties(household_id, device_id, {name: value})
+
+    async def async_set_desired_properties(self, household_id: str, device_id: str, values: Dict[str, Any]):
+        """Ask a device to change several properties in one request."""
+        payload = {"shadow": {"properties": {"desired": values}}}
         await self.async_request(
             "patch", f"/devicesEndUserController/{household_id}/devices/{device_id}", json=payload
         )
@@ -288,6 +322,7 @@ class SkegoxVacuum:
         self._keys = {}  # type: Dict[str, str]
         self._room_names = {}  # type: Dict[str, str]  # robot's room name -> the user's name for it
         self._map_floor_id = None  # type: Optional[str]
+        self._rooms_are_zones = False  # older models: rooms are named zones, cleaned by name
         self._rooms_loaded_for = None  # type: Optional[str]
         self.connection_status = "Offline"
         self.last_command_at = None  # type: Optional[float]
@@ -601,6 +636,15 @@ class SkegoxVacuum:
             robot_name = area.get("robot_room_name")
             if robot_name:
                 room_names[robot_name] = area.get("user_room_name") or robot_name
+        self._rooms_are_zones = False
+        if not room_names:
+            # Older models (seen on the RV1100A) have no "areas".  Their rooms are named
+            # zones, and the robot knows them by the user's names only.
+            for zone in room_map.get("goZones") or []:
+                name = zone.get("name") if isinstance(zone, dict) else None
+                if isinstance(name, str) and name:
+                    room_names[name] = name
+            self._rooms_are_zones = bool(room_names)
         self._room_names = room_names
         floor_id = room_map.get("floor_id")
         self._map_floor_id = floor_id if isinstance(floor_id, str) and floor_id else None
@@ -662,7 +706,19 @@ class SkegoxVacuum:
         if unknown:
             raise ValueError(f"Rooms not known to the device: {', '.join(unknown)}")
 
-        if self.has_property("AreasToClean_V3"):
+        if self._rooms_are_zones:
+            if clean_type != "dry":
+                raise ValueError("This model can only vacuum rooms")
+            if clean_count != 1:
+                raise ValueError("This model cannot make several passes over a room")
+            # The app writes the rooms and the start together, so a start can never
+            # reach the robot without its rooms.
+            await self._api.async_set_desired_properties(self._household_id, self._device_id, {
+                Properties.AREAS_TO_CLEAN.value: encode_zone_job(robot_rooms, floor_id),
+                Properties.OPERATING_MODE.value: OperatingModes.START.value,
+            })
+            self.last_command_at = time.monotonic()
+        elif self.has_property("AreasToClean_V3"):
             # Newer models start cleaning as soon as the job is written.
             job = {
                 "areas_to_clean": {"UserRoom": robot_rooms},
